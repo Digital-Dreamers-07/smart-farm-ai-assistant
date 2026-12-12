@@ -145,7 +145,7 @@ Prevention: <2-3 short tips>`;
 
         {report && (
           <div className="bg-gray-50 rounded-xl shadow-lg p-6 mt-6 border border-gray-200">
-            <h3 className="text-xl font-bold text-gray-800 mb-2">📄 Diagnostic Report</h3>
+            <h3 className="text-xl font-bold text-gray-800 mb-2" style={{ color: "#1f2937" }}>📄 Diagnostic Report</h3>
             <div className="text-base text-gray-700 whitespace-pre-wrap leading-relaxed">
               {report}
             </div>

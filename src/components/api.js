@@ -1,7 +1,8 @@
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-// gemini-flash-latest always points at Google's current stable Flash model,
-// so the app keeps working when an older model version is retired.
-const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-flash-latest";
+// gemini-flash-lite-latest always points at Google's current stable Flash-Lite
+// model, so the app keeps working when an older model version is retired.
+// Flash-Lite answers in 1-2 s; the bigger Flash models took 20-40 s in testing.
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-flash-lite-latest";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 // Sends parts (text and/or inlineData) to Gemini and returns the reply text.
