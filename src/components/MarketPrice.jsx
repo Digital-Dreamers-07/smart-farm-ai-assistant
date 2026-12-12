@@ -21,7 +21,7 @@ const MarketPrices = () => {
       const result = await fetchGeminiCropPrices(category);
       setPrices(result);
     } catch (error) {
-      setError("Failed to fetch market prices.");
+      setError(error.message || "Failed to fetch market prices.");
     } finally {
       setLoading(false);
     }
@@ -36,14 +36,17 @@ const MarketPrices = () => {
       .filter((line) => line);
 
     const crops = [];
+    let current = {};
+    const valueOf = (line) => line.slice(line.indexOf(":") + 1).trim();
 
-    for (let i = 0; i < lines.length; i += 3) {
-      const crop = lines[i]?.split(":")[1]?.trim();
-      const price = lines[i + 1]?.split(":")[1]?.trim();
-      const region = lines[i + 2]?.split(":")[1]?.trim();
-
-      if (crop && price && region) {
-        crops.push({ crop, price, region });
+    for (const line of lines) {
+      const label = line.replace(/^[-•\d.\s]+/, "").toLowerCase();
+      if (label.startsWith("crop:")) current = { crop: valueOf(line) };
+      else if (label.startsWith("price:")) current.price = valueOf(line);
+      else if (label.startsWith("region:")) {
+        current.region = valueOf(line);
+        if (current.crop && current.price) crops.push(current);
+        current = {};
       }
     }
 

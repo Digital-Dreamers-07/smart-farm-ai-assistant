@@ -1,69 +1,72 @@
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY; 
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+// gemini-flash-latest always points at Google's current stable Flash model,
+// so the app keeps working when an older model version is retired.
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-flash-latest";
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+// Sends parts (text and/or inlineData) to Gemini and returns the reply text.
+// Throws an Error whose message is safe to show to the user.
+export const callGemini = async (parts) => {
+  if (!GEMINI_API_KEY) {
+    throw new Error("AI features are not configured: VITE_GEMINI_API_KEY is missing from this build.");
+  }
+
+  let response;
+  try {
+    response = await fetch(GEMINI_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY,
+      },
+      body: JSON.stringify({ contents: [{ parts }] }),
+    });
+  } catch {
+    throw new Error("Could not reach the AI service. Check your internet connection.");
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Gemini API error:", response.status, data?.error);
+    throw new Error(data?.error?.message || `AI request failed (${response.status}).`);
+  }
+
+  const text = data?.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text || "")
+    .join("")
+    .trim();
+  if (!text) {
+    throw new Error("The AI returned an empty answer. Please try again.");
+  }
+  return text;
+};
 
 export const fetchRecommendations = async (soil, location, season) => {
   const prompt = `
-  You are a smart farming assistant. Provide detailed and well-structured crop recommendations based on the following parameters:
-  - Soil type: ${soil}
-  - Location: ${location}
-  - Season: ${season}
+You are a smart farming assistant for farmers in India. Recommend crops for:
+- Soil type: ${soil}
+- Location: ${location}
+- Season: ${season}
 
-  The output format should strictly follow this structure:
-  
-  Recommended Crops:
-  [Location] experiences a [climate type] climate. [Soil type], while challenging, can be productive with the right crop selection. Here are some [season]-suitable crops for [location]'s [soil type], keeping in mind soil management strategies:
+Write the answer in Markdown with these sections, tailored to the soil, location and season given above:
 
-  Vegetables:
-  Root Vegetables (with careful management): [Detailed explanation of suitable root vegetables and soil management tips]
-  Brassicas: [Detailed explanation of suitable brassicas]
-  Leafy Greens: [Detailed explanation of suitable leafy greens]
-  Beans (bush beans): [Explanation of why bush beans are suitable]
-  Peas: [Explanation of why peas are suitable]
+## Climate and soil overview
+Two or three sentences on the local climate in that season and what this soil type means for farming.
 
-  Other Crops:
-  Rice: [Details on rice cultivation in this region with clay soil considerations]
-  Maize/Corn: [Details on growing corn with clay soil conditions]
+## Recommended crops
+A bulleted list of 5-8 crops. For each: **crop name**, why it suits these conditions, and one practical growing tip.
 
-  Key Considerations for [Soil Type] in [Location]:
-  Drainage: [Tips for improving drainage]
-  Soil pH: [Information on potential pH issues and solutions]
-  Tilling: [Tilling advice for clay soil]
-  Mulching: [Benefits of mulching in clay soil]
+## Soil management tips
+Short bullets on drainage, pH, tilling, mulching and fertiliser for this soil type.
 
-  Crops to Avoid:
-  Root vegetables with long taproots: [Explanation of why they struggle in clay]
-  Onions and Garlic: [Explanation of why they are unsuitable]
-  Watermelon and Muskmelon: [Explanation of why they require different soil conditions]
+## Crops to avoid
+2-4 crops that do poorly here, with a short reason each.
 
-  Conclude with:  
-  "Before planting, it's always a good idea to have your soil tested for nutrient levels and pH to determine the best amendments and ensure optimal crop growth. Contacting the local agricultural department in ${location} can provide valuable region-specific advice."
-  `;
+End with one line advising a soil test and contact with the local agricultural department in ${location}.
+Keep it practical and easy to read.
+`;
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    let recommendedCrops =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No recommendation available.";
-
-    return recommendedCrops;
-  } catch (error) {
-    console.error(
-      "Gemini API Error:",
-      error.response ? error.response.data : error.message
-    );
-    return "Failed to get crop recommendation.";
-  }
+  return callGemini([{ text: prompt }]);
 };
 
 
@@ -80,35 +83,13 @@ export const fetchGeminiCropPrices = async (category) => {
   Repeat this format for each crop.
   `;
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
-    );
+  const cropPrices = await callGemini([{ text: prompt }]);
 
-    const data = await response.json();
-
-    let cropPrices =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No price data available.";
-
-    // Clean the output
-    cropPrices = cropPrices
-      .replace(/\*\*\*/g, "")    // Remove ***
-      .replace(/---/g, "")       // Remove separators
-      .trim();
-
-    return cropPrices;
-  } catch (error) {
-    console.error("Gemini API Error:", error);
-    return "Failed to get price data.";
-  }
+  // Clean the output
+  return cropPrices
+    .replace(/\*/g, "") // Remove Markdown bold/italics
+    .replace(/---/g, "") // Remove separators
+    .trim();
 };
 
 
@@ -128,30 +109,5 @@ export const fetchGeminiCropDetails = async (cropName) => {
   Keep it concise, clear, and to the point.
   `;
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
-    );
-
-    const data = await response.json();
-    const cropDetails =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text || "No details available.";
-
-    return cropDetails;
-
-  } catch (error) {
-    console.error("Gemini API Error:", error);
-    return "Failed to fetch crop details.";
-  }
+  return callGemini([{ text: prompt }]);
 };
-
-
-
-

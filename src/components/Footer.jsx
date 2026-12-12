@@ -35,7 +35,7 @@ import {
             <ul className="space-y-2 text-sm pl-0 ml-0">
               <li>
                 <NavLink
-                  to="/crop-recommendations"
+                  to="/crop"
                   style={{ textDecoration: "none", color: "white" }}
                   className={({ isActive }) =>
                     isActive ? "text-green-300" : "hover:text-green-300"
@@ -46,7 +46,7 @@ import {
               </li>
               <li>
                 <NavLink
-                  to="/disease-detection"
+                  to="/cropsdisease"
                   style={{ textDecoration: "none", color: "white" }}
                   className={({ isActive }) =>
                     isActive ? "text-green-300" : "hover:text-green-300"
@@ -57,7 +57,7 @@ import {
               </li>
               <li>
                 <NavLink
-                  to="/market-prices"
+                  to="/marketprice"
                   style={{ textDecoration: "none", color: "white" }}
                   className={({ isActive }) =>
                     isActive ? "text-green-300" : "hover:text-green-300"
@@ -68,7 +68,7 @@ import {
               </li>
               <li>
                 <NavLink
-                  to="/crop-details"
+                  to="/cropstogrow"
                   style={{ textDecoration: "none", color: "white" }}
                   className={({ isActive }) =>
                     isActive ? "text-green-300" : "hover:text-green-300"
@@ -79,7 +79,7 @@ import {
               </li>
               <li>
                 <NavLink
-                  to="/weather-forecast"
+                  to="/weather"
                   style={{ textDecoration: "none", color: "white" }}
                   className={({ isActive }) =>
                     isActive ? "text-green-300" : "hover:text-green-300"

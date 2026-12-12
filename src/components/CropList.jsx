@@ -36,7 +36,7 @@ const CropList = () => {
       const result = await fetchGeminiCropDetails(cropName);
       setDetails(result);
     } catch (error) {
-      setError("Failed to fetch crop details.");
+      setError(error.message || "Failed to fetch crop details.");
     } finally {
       setLoading(false);
     }
@@ -45,14 +45,18 @@ const CropList = () => {
   // Parse the fetched crop details into structured data
   const parseDetails = () => {
     if (!details) return null;
-    const lines = details.split("\n").filter((line) => line.trim() !== "");
+    const lines = details.replace(/\*/g, "").split("\n");
+    const field = (label) => {
+      const line = lines.find((l) => l.toLowerCase().includes(`${label}:`));
+      return line ? line.slice(line.toLowerCase().indexOf(`${label}:`) + label.length + 1).trim() : "";
+    };
 
     const crop = {
-      name: lines[0]?.split(": ")[1]?.trim(),
-      price: lines[1]?.split(": ")[1]?.trim(),
-      region: lines[2]?.split(": ")[1]?.trim(),
-      season: lines[3]?.split(": ")[1]?.trim(),
-      tips: lines[4]?.split(": ")[1]?.trim(),
+      name: field("name"),
+      price: field("price"),
+      region: field("region"),
+      season: field("season"),
+      tips: field("tips"),
     };
 
     return crop;

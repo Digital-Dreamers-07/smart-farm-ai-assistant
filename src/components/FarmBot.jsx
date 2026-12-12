@@ -11,6 +11,7 @@ import {
   FaPause,
   FaTrash,
 } from "react-icons/fa";
+import { callGemini } from "./api";
 
 const FarmBot = () => {
   const [query, setQuery] = useState("");
@@ -22,9 +23,6 @@ const FarmBot = () => {
   const [voiceLang, setVoiceLang] = useState("hi-IN");
   const utteranceRef = useRef(null);
   const recognitionRef = useRef(null);
-
-  const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-  const GEMINI_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${API_KEY}`;
 
   useEffect(() => {
     window.speechSynthesis.getVoices();
@@ -41,31 +39,18 @@ const FarmBot = () => {
     setError("");
 
     try {
-      const body = {
-        contents: [
-          {
-            parts: [
-              {
-                text: `Give farming advice in simple Hindi + English mix. Query: "${query}"`,
-              },
-            ],
-          },
-        ],
-      };
-
-      const res = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      const json = await res.json();
-      const rawText =
-        json.candidates?.[0]?.content?.parts?.[0]?.text || "❌ No advice found.";
+      const rawText = await callGemini([
+        {
+          text: `You are FarmBot, a friendly farming advisor for farmers in India.
+Answer in simple Hindi + English mix (Hinglish), in short points a farmer can act on.
+If the question is not about farming, politely say you can only help with farming.
+Question: "${query}"`,
+        },
+      ]);
       setAdvice(cleanMarkdown(rawText));
     } catch (err) {
       console.error(err);
-      setError("⚠️ Something went wrong. Try again.");
+      setError(`⚠️ ${err.message || "Something went wrong. Try again."}`);
     } finally {
       setLoading(false);
     }

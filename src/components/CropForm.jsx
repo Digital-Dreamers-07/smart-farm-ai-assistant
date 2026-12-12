@@ -6,18 +6,27 @@ const CropForm = ({ setRecommendations, setLoading }) => {
   const [location, setLocation] = useState("");
   const [season, setSeason] = useState("");
 
+  const [error, setError] = useState("");
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError("");
+    setRecommendations("");
 
-    const result = await fetchRecommendations(soil, location, season);
-    setRecommendations(result);
-
-    setLoading(false);
+    try {
+      const result = await fetchRecommendations(soil, location, season);
+      setRecommendations(result);
+    } catch (err) {
+      setError(err.message || "Failed to get crop recommendations.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="p-4 text-black">
+      {error && <p className="text-red-600 mb-4 font-medium">{error}</p>}
       <div className="mb-4">
         <label className="block font-semibold">Soil Type</label>
         <input

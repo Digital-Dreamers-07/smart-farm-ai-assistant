@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FaUpload, FaSpinner } from "react-icons/fa";
 import { useDropzone } from "react-dropzone";
+import { callGemini } from "./api";
 
 const DiseasePredictor = () => {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -9,8 +10,17 @@ const DiseasePredictor = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-  const GEMINI_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${API_KEY}`;
+  const DIAGNOSIS_PROMPT = `You are a plant pathologist helping a farmer in India.
+Look at this photo of a crop or leaf and diagnose it.
+
+Reply in exactly this format, in plain text without Markdown:
+Plant: <plant or crop name, or "Unknown">
+Disease: <most likely disease name, "Healthy" if the plant looks healthy, or "Not a plant" if the photo shows no plant>
+Confidence: <High, Medium or Low>
+Symptoms seen: <what in the photo points to this>
+Cause: <pathogen or condition>
+Treatment: <2-4 practical steps, including organic options where possible>
+Prevention: <2-3 short tips>`;
 
   const onDrop = (acceptedFiles) => {
     const file = acceptedFiles[0];
@@ -36,33 +46,16 @@ const DiseasePredictor = () => {
     });
 
   const extractMainDisease = (text) => {
-    const patterns = [
-      /alternaria leaf spot/i,
-      /cercospora leaf spot/i,
-      /septoria leaf spot/i,
-      /powdery mildew/i,
-      /downy mildew/i,
-      /bacterial leaf spot/i,
-      /anthracnose/i,
-      /fusarium wilt/i,
-      /rust/i,
-      /blight/i,
-      /root rot/i,
-    ];
-    for (const pattern of patterns) {
-      const match = text.match(pattern);
-      if (match) return match[0];
-    }
-    return "Unknown Disease";
+    const line = text.split("\n").find((l) => /^\s*disease\s*:/i.test(l));
+    return line ? line.split(":").slice(1).join(":").trim() : "Unknown";
   };
 
   const formatReport = (text) => {
     return text
       .replace(/\*/g, "")
-      .replace(/-/g, "")
-      .replace(/•/g, "")
+      .replace(/^\s*[-•]\s*/gm, "")
       .replace(/\n+/g, "\n")
-      .replace(/\s{2,}/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
       .trim();
   };
 
@@ -76,36 +69,16 @@ const DiseasePredictor = () => {
     try {
       const base64Image = await toBase64(selectedFile);
 
-      const requestBody = {
-        contents: [
-          {
-            parts: [
-              {
-                inlineData: {
-                  mimeType: selectedFile.type,
-                  data: base64Image,
-                },
-              },
-            ],
-          },
-        ],
-      };
-
-      const response = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      });
-
-      if (!response.ok) throw new Error(`API failed: ${response.status}`);
-      const result = await response.json();
-      const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text || "No data received";
+      const rawText = await callGemini([
+        { text: DIAGNOSIS_PROMPT },
+        { inlineData: { mimeType: selectedFile.type, data: base64Image } },
+      ]);
 
       setMainDisease(extractMainDisease(rawText));
       setReport(formatReport(rawText));
     } catch (err) {
       console.error("Error:", err);
-      setError("Failed to analyze image. Try again.");
+      setError(err.message || "Failed to analyze image. Try again.");
     } finally {
       setLoading(false);
     }

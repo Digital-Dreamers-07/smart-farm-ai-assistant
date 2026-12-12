@@ -36,8 +36,7 @@ An AI-powered smart farming solution that brings modern agricultural intelligenc
 - [Lucide Icons](https://lucide.dev/), [React Icons](https://react-icons.github.io/react-icons/)
 
 ### ⚙️ Backend
-- [Node.js](https://nodejs.org/)
-- [Express.js](https://expressjs.com/)
+- None yet: the app calls the Gemini and OpenWeather APIs directly from the browser.
 
 ### 🤖 AI & APIs
 - [Gemini API (Google AI Studio)](https://makersuite.google.com/)
@@ -51,8 +50,6 @@ An AI-powered smart farming solution that brings modern agricultural intelligenc
 
 ```
 [ User Interaction (Frontend) ]
-              ⬇
-[ Node.js + Express Backend ]
               ⬇
 [ Gemini API – AI Query Processing ]
               ⬇
@@ -92,17 +89,25 @@ smartfarm-ai-assistant/
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/smartfarm-ai-assistant.git
-
-# Navigate to the project directory
-cd smartfarm-ai-assistant
+git clone https://github.com/Digital-Dreamers-07/smart-farm-ai-assistant.git
+cd smart-farm-ai-assistant
 
 # Install dependencies
 npm install
 
+# Add your Gemini API key
+cp .env.example .env      # then edit .env and set VITE_GEMINI_API_KEY
+
 # Start the development server
 npm run dev
 ```
+
+### Deploying to GitHub Pages
+
+`npm run deploy` builds the app and publishes `dist/` to the `gh-pages` branch.
+The key in `.env` is baked into the build, so `.env` must exist when you deploy.
+Because the key ships to the browser, restrict it in Google Cloud Console to the
+site's HTTP referrer (see `.env.example`).
 
 ---
 

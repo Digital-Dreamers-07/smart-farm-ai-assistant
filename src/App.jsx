@@ -14,6 +14,7 @@ import Feature from "./components/Features";
 import Reviews from "./components/Reviews";
 import Mission from "./components/Mission";
 import Footer from "./components/Footer";
+import { FaRobot, FaTimes } from "react-icons/fa";
 
 const PageWrapper = ({ children }) => (
   <div className="p-6 mx-auto max-w-[95%] md:max-w-[85%] lg:max-w-[70%]">
@@ -80,8 +81,17 @@ const MainContent = () => {
 
           <div>
 
+            <button
+              onClick={toggleFarmBot}
+              aria-label={showFarmBot ? "Close FarmBot" : "Chat with FarmBot"}
+              title={showFarmBot ? "Close FarmBot" : "Chat with FarmBot"}
+              className="fixed bottom-6 right-6 z-50 flex h-16 w-16 items-center justify-center rounded-full bg-green-600 text-white shadow-xl transition hover:bg-green-700"
+            >
+              {showFarmBot ? <FaTimes className="text-2xl" /> : <FaRobot className="text-3xl" />}
+            </button>
+
             {showFarmBot && (
-              <div className="fixed bottom-32 right-6 z-50 w-[500px] sm:w-[400px] h-[500px] bg-white text-black rounded-2xl shadow-xl overflow-hidden">
+              <div className="fixed bottom-28 right-6 z-50 w-[calc(100vw-3rem)] sm:w-[400px] h-[500px] max-h-[70vh] bg-white text-black rounded-2xl shadow-xl overflow-hidden">
                 <div className="flex justify-between items-center bg-green-700 text-white px-4 py-2 rounded-t-2xl">
                   <h2 className="text-[15px] font-semibold">FarmBot Assistant</h2>
                   <button onClick={toggleFarmBot} className="text-2xl">✖</button>
